@@ -81,9 +81,10 @@
   gSiliciumPkgTokenSpaceGuid.PcdFrameBufferWidth|1440
   gSiliciumPkgTokenSpaceGuid.PcdFrameBufferHeight|3200
   gSiliciumPkgTokenSpaceGuid.PcdFrameBufferColorDepth|32
-  # Scale 3 gives 56 lines. The log wraps, so the screen always shows the
-  # newest lines; the platform debug level is left unchanged.
-  gSiliciumPkgTokenSpaceGuid.PcdFrameBufferFontScale|3
+  # Scale 2 gives ~84 lines: the ARM64 exception dump is ~75 lines long, and
+  # at scale 3 the header (exception address, FAR) scrolled off the top before
+  # a photo could be taken. The log still wraps.
+  gSiliciumPkgTokenSpaceGuid.PcdFrameBufferFontScale|2
   gSiliciumPkgTokenSpaceGuid.PcdFrameBufferDelay|0
 
 

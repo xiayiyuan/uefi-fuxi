@@ -14,7 +14,7 @@ in_place = true
 # The stock firmware keeps a 4 MiB FD window at 0xa7000000; a 3 MiB image at
 # 0xa7100000 sits inside it (same placement sheng uses on this SoC).
 [uefi_fd]
-base = 0xA7100000
+base = 0xA8001000
 size = 0x300000
 
 #

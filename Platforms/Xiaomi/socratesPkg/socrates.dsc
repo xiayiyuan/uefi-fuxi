@@ -72,13 +72,14 @@
   #
   # Simple Frame Buffer
   #
-  # Active size from the stock N81A panel XML (HorizontalActive 3048,
-  # VerticalActive 2032). Without these the DEBUG frame-buffer log draws
-  # nothing after SEC clears "Display Reserved", leaving a black screen.
-  # ABL's scan-out stride is assumed equal to the width; unverified.
+  # Native panel mode of THIS device: qcom,mdss_dsi_m11_42_02_0a_dsc_cmd,
+  # 1440 x 3200 (evidence/FINDINGS.md, sdm_display_resolution_extn.xml).
+  # The previous 3048 x 2032 was the Pad 6S Pro panel and drew every line at
+  # the wrong stride, which showed up as a torn/garbled screen.
+  # ABL's scan-out stride equals the panel width (1440 px, 5760 B).
   #
-  gSiliciumPkgTokenSpaceGuid.PcdFrameBufferWidth|3048
-  gSiliciumPkgTokenSpaceGuid.PcdFrameBufferHeight|2032
+  gSiliciumPkgTokenSpaceGuid.PcdFrameBufferWidth|1440
+  gSiliciumPkgTokenSpaceGuid.PcdFrameBufferHeight|3200
   gSiliciumPkgTokenSpaceGuid.PcdFrameBufferColorDepth|32
   # Scale 3 gives 56 lines. The log wraps, so the screen always shows the
   # newest lines; the platform debug level is left unchanged.

@@ -1,0 +1,32 @@
+#
+# Boot Shim Configs
+#
+[boot_shim]
+requires_kernel_header = true
+
+#
+# UEFI FD Configs
+#
+# The stock firmware keeps a 4 MiB FD window at 0xa7000000; a 3 MiB image at
+# 0xa7100000 sits inside it, the same placement the sheng platform uses on this
+# SoC. The socrates factory package (OS3.0.304.0.WMKCNXM) has the same window.
+[uefi_fd]
+base = 0xA7100000
+size = 0x300000
+
+#
+# Android Boot Image Kernel Configs
+#
+[boot_image_kernel]
+kernel_compression = "gzip"
+append_dtb         = true
+
+#
+# Android Boot Image Configs
+#
+[boot_image]
+header_version = 0
+base = 0x00000000
+kernel_offset = 0x00008000
+tags_offset = 0x01e00000
+pagesize = 4096

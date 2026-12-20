@@ -11,10 +11,11 @@ in_place = true
 #
 # UEFI FD Configs
 #
-# The stock firmware keeps a 4 MiB FD window at 0xa7000000; a 3 MiB image at
-# 0xa7100000 sits inside it (same placement sheng uses on this SoC).
+# uefiplat.cfg from the socrates factory package (xbl_config): the UEFI FD window
+# is 0xA7000000 + 0x400000, so a 3 MiB image at 0xA7100000 sits inside it. 0xA8001000
+# is fuxi ido not use it here: on socrates that is the Kernel region.
 [uefi_fd]
-base = 0xA8001000
+base = 0xA7100000
 size = 0x300000
 
 #

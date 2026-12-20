@@ -1,15 +1,18 @@
 #
 # Boot Shim Configs
 #
+# in_place matches [bootimg] shim = .../fuxiPkg/Tools/InPlace.S: the shim carries
+# the FAT payload volume inside the kernel image instead of a ramdisk, which is
+# what the Xiaomi ABL on this platform accepts.
 [boot_shim]
 requires_kernel_header = true
+in_place = true
 
 #
 # UEFI FD Configs
 #
 # The stock firmware keeps a 4 MiB FD window at 0xa7000000; a 3 MiB image at
-# 0xa7100000 sits inside it, the same placement the sheng platform uses on this
-# SoC. The socrates factory package (OS3.0.304.0.WMKCNXM) has the same window.
+# 0xa7100000 sits inside it (same placement sheng uses on this SoC).
 [uefi_fd]
 base = 0xA7100000
 size = 0x300000
@@ -17,15 +20,20 @@ size = 0x300000
 #
 # Android Boot Image Kernel Configs
 #
+# kernel_compression none: the in-place shim embeds the payload, so the kernel
+# must not be gzip-wrapped. append_dtb false: the device tree travels in the
+# firmware volume, not appended to the kernel.
 [boot_image_kernel]
-kernel_compression = "gzip"
-append_dtb         = true
+kernel_compression = "none"
+append_dtb         = false
 
 #
 # Android Boot Image Configs
 #
+# header_version 4 is what ABL expects here; a v0 image uploads fine and is then
+# refused, leaving the phone in fastboot.
 [boot_image]
-header_version = 0
+header_version = 4
 base = 0x00000000
 kernel_offset = 0x00008000
 tags_offset = 0x01e00000

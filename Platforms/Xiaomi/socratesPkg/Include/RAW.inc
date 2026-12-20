@@ -1,7 +1,7 @@
 // Board raw files must come from socrates firmware, not QRD8550.
   FILE FREEFORM = A1E235DE-E825-4591-9623-C43175811826 {
     SECTION UI = "SecParti.cfg"
-    SECTION RAW = Binaries/socrates/RawFiles/SecParti.cfg
+    SECTION RAW = socratesPkg/Include/SecParti.cfg
   }
 
 !if $(USE_CUSTOM_DISPLAY_DRIVER) == 1

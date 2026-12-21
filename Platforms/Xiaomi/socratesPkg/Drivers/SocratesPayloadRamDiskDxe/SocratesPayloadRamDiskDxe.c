@@ -14,12 +14,13 @@
 #include <Library/PcdLib.h>
 #include <Library/UefiBootServicesTableLib.h>
 #include <Protocol/BlockIo.h>
+#include <Protocol/GraphicsOutput.h>
 #include <Protocol/DevicePath.h>
 
 #define SOCRATES_RAM_BLOCK_SIZE   512
 #define SOCRATES_SCAN_BACK        0x2000ULL
 #define SOCRATES_SCAN_STEP        4
-#define SOCRATES_SCAN_LIMIT       0x1000000ULL
+#define SOCRATES_SCAN_LIMIT       0x10000000ULL
 // The payload volume is the full FAT partition (192 MiB for socrates), so the
 // plausibility bound must be far above the scan window, not a multiple of it.
 #define SOCRATES_MAX_PAYLOAD      (2ULL * 1024 * 1024 * 1024)
@@ -178,6 +179,26 @@ STATIC EFI_BLOCK_IO_PROTOCOL  mBlockIo = {
   PayloadFlush
 };
 
+// ConOut is not wired to the socrates panel, so report progress straight into
+// the framebuffer: yellow = driver entered, green = volume published,
+// red = no FAT payload found in the scan window.
+STATIC
+VOID
+PaintBar (
+  IN UINT32  Rgb
+  )
+{
+  EFI_GRAPHICS_OUTPUT_PROTOCOL  *Gop;
+  UINT32                        Pixel;
+
+  if (EFI_ERROR (gBS->LocateProtocol (&gEfiGraphicsOutputProtocolGuid, NULL, (VOID **)&Gop))) {
+    return;
+  }
+
+  Pixel = Rgb;
+  Gop->Blt (Gop, (EFI_GRAPHICS_OUTPUT_BLT_PIXEL *)&Pixel, EfiBltVideoFill, 0, 0, 0, 0, 320, 40, 0);
+}
+
 EFI_STATUS
 EFIAPI
 SocratesPayloadRamDiskDxeEntry (
@@ -199,6 +220,8 @@ SocratesPayloadRamDiskDxeEntry (
 
   mSystemTable = SystemTable;
 
+  PaintBar (0x00FFFF00);
+
   FdBase = FixedPcdGet64 (PcdFdBaseAddress);
   FdSize = (UINT64)FixedPcdGet32 (PcdFdSize);
   First  = FdBase + FdSize;
@@ -219,6 +242,7 @@ SocratesPayloadRamDiskDxeEntry (
   }
 
   if (Base == NULL) {
+    PaintBar (0x00FF0000);
     DiagPrint (L"SOCPAY: FAT payload NOT FOUND\n");
     gBS->Stall (SOCRATES_DIAG_STALL_US);
     return EFI_SUCCESS;
@@ -258,6 +282,7 @@ SocratesPayloadRamDiskDxeEntry (
   DiagPrintHex (L"SOCPAY install ", (UINT64)Status);
   DiagPrintHex (L"SOCPAY FAT @ ", (UINT64)(UINTN)Base);
   DiagPrintHex (L"SOCPAY bytes ", TotalBytes);
+  PaintBar (0x0000FF00);
   DiagPrint (L"SOCPAY: published\n");
   gBS->Stall (SOCRATES_DIAG_STALL_US);
   return EFI_SUCCESS;

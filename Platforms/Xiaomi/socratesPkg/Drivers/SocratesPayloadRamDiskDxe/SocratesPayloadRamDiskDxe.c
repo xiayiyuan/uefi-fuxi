@@ -18,7 +18,8 @@
 
 #define SOCRATES_RAM_BLOCK_SIZE   512
 #define SOCRATES_SCAN_BACK        0x2000ULL
-#define SOCRATES_SCAN_LIMIT       0x8000000ULL
+#define SOCRATES_SCAN_STEP        4
+#define SOCRATES_SCAN_LIMIT       0x1000000ULL
 
 #pragma pack(1)
 typedef struct {
@@ -154,7 +155,7 @@ SocratesPayloadRamDiskDxeEntry (
   }
 
   Base = NULL;
-  for (Offset = 0; Offset < SOCRATES_SCAN_LIMIT; Offset += SOCRATES_RAM_BLOCK_SIZE) {
+  for (Offset = 0; Offset < SOCRATES_SCAN_LIMIT; Offset += SOCRATES_SCAN_STEP) {
     Candidate = (UINT8 *)(UINTN)(First + Offset);
     if (IsFat32BootSector (Candidate)) {
       Base = Candidate;

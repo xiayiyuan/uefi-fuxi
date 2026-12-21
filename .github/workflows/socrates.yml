@@ -10,6 +10,11 @@ jobs:
       - uses: actions/checkout@v7
       - name: Fetch UniXNU (socratesPkg PackagesPath expects <repo>/../UniXNU/package)
         run: git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/Mrioosts/UniXNU.git "${GITHUB_WORKSPACE}/../UniXNU"
+      - name: Stage component packages the resolver would assemble
+        run: |
+          UNX="${GITHUB_WORKSPACE}/../UniXNU"
+          ln -sfn "$UNX/drivers/DarwinBoot/DarwinBootPkg" "$UNX/package/DarwinBootPkg"
+          ls -l "$UNX/package"
       - name: Build socrates
         run: bash ./setup_env.sh -p apt && python3 ./build_uefi.py -d socrates -r DEBUG
       - name: Upload

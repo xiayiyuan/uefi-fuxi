@@ -12,6 +12,7 @@
 #include <Library/BaseLib.h>
 #include <Library/BaseMemoryLib.h>
 #include <Library/DebugLib.h>
+#include <Library/DxeServicesTableLib.h>
 #include <Library/MemoryAllocationLib.h>
 #include <Library/UefiBootServicesTableLib.h>
 #include <Library/UefiRuntimeServicesTableLib.h>
@@ -32,6 +33,10 @@
 
 #define SPMI_CORE_BASE    0x0C400000UL
 #define SPMI_OBSRVR_BASE  0x0C440000UL
+
+// One range covering core (0x0C400000), cnfg (0x0C42D000) and the observer channels (0x0C440000+).
+#define SPMI_MAP_BASE     SPMI_CORE_BASE
+#define SPMI_MAP_SIZE     0x80000UL
 
 typedef struct {
   VENDOR_DEVICE_PATH          Vendor;
@@ -236,6 +241,31 @@ AddToConIn (
   return Status;
 }
 
+//
+// The platform builds no XBL HOBs, so DxeCore maps DRAM only and every peripheral window takes a translation fault on its
+// first touch. The SPMI arbiter is the only MMIO this driver reads, so it maps that page itself instead of making the whole
+// board's HOB decision depend on it.
+//
+STATIC
+EFI_STATUS
+MapSpmiArbiter (
+  VOID
+  )
+{
+  EFI_GCD_MEMORY_SPACE_DESCRIPTOR  Descriptor;
+  EFI_STATUS                       Status;
+
+  Status = gDS->GetMemorySpaceDescriptor (SPMI_MAP_BASE, &Descriptor);
+  if (EFI_ERROR (Status) || (Descriptor.GcdMemoryType == EfiGcdMemoryTypeNonExistent)) {
+    Status = gDS->AddMemorySpace (EfiGcdMemoryTypeMemoryMappedIo, SPMI_MAP_BASE, SPMI_MAP_SIZE, EFI_MEMORY_UC);
+    if (EFI_ERROR (Status)) {
+      return Status;
+    }
+  }
+
+  return gDS->SetMemorySpaceAttributes (SPMI_MAP_BASE, SPMI_MAP_SIZE, EFI_MEMORY_UC);
+}
+
 EFI_STATUS
 EFIAPI
 SocratesKeyInputDxeEntry (
@@ -249,6 +279,12 @@ SocratesKeyInputDxeEntry (
   mArbiter.core = (volatile UINT32 *)SPMI_CORE_BASE;
   mArbiter.obs  = (volatile UINT32 *)SPMI_OBSRVR_BASE;
   mArbiter.ee   = 0;
+
+  Status = MapSpmiArbiter ();
+  if (EFI_ERROR (Status)) {
+    DEBUG ((DEBUG_ERROR, "SocratesKeyInput: cannot map the SPMI arbiter: %r\n", Status));
+    return EFI_UNSUPPORTED;
+  }
 
   Rc = sk_open (&mArbiter, &mKeys);
   if (Rc != 0) {

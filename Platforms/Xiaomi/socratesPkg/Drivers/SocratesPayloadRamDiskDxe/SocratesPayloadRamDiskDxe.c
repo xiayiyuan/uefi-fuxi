@@ -20,6 +20,10 @@
 #define SOCRATES_SCAN_BACK        0x2000ULL
 #define SOCRATES_SCAN_STEP        4
 #define SOCRATES_SCAN_LIMIT       0x1000000ULL
+// The payload volume is the full FAT partition (192 MiB for socrates), so the
+// plausibility bound must be far above the scan window, not a multiple of it.
+#define SOCRATES_MAX_PAYLOAD      (2ULL * 1024 * 1024 * 1024)
+#define SOCRATES_DIAG_STALL_US    5000000ULL
 
 #pragma pack(1)
 typedef struct {
@@ -37,6 +41,52 @@ STATIC SOCRATES_PAYLOAD_DEVICE_PATH  mDevicePath = {
 };
 
 STATIC UINT8               *mPayloadBase;
+STATIC EFI_SYSTEM_TABLE    *mSystemTable;
+
+STATIC
+VOID
+DiagPrint (
+  IN CONST CHAR16  *Text
+  )
+{
+  if ((mSystemTable != NULL) && (mSystemTable->ConOut != NULL)) {
+    mSystemTable->ConOut->OutputString (mSystemTable->ConOut, (CHAR16 *)Text);
+  }
+}
+
+STATIC
+VOID
+DiagPrintHex (
+  IN CONST CHAR16  *Label,
+  IN UINT64        Value
+  )
+{
+  CHAR16  Buf[64];
+  UINTN   Index;
+
+  for (Index = 0; Label[Index] != 0; Index++) {
+    Buf[Index] = Label[Index];
+  }
+  Buf[Index++] = L'0';
+  Buf[Index++] = L'x';
+  {
+    UINTN  Shift;
+    BOOLEAN  Started = FALSE;
+    for (Shift = 60; ; Shift -= 4) {
+      UINTN  Digit = (UINTN)((Value >> Shift) & 0xF);
+      if ((Digit != 0) || Started || (Shift == 0)) {
+        Started = TRUE;
+        Buf[Index++] = (CHAR16)(Digit < 10 ? (L'0' + Digit) : (L'a' + Digit - 10));
+      }
+      if (Shift == 0) {
+        break;
+      }
+    }
+  }
+  Buf[Index++] = L'\n';
+  Buf[Index]   = 0;
+  DiagPrint (Buf);
+}
 STATIC EFI_BLOCK_IO_MEDIA  mMedia;
 
 STATIC
@@ -147,12 +197,19 @@ SocratesPayloadRamDiskDxeEntry (
   EFI_HANDLE  Handle;
   EFI_STATUS  Status;
 
+  Status = EFI_SUCCESS;
+
+  mSystemTable = SystemTable;
+
   FdBase = FixedPcdGet64 (PcdFdBaseAddress);
   FdSize = (UINT64)FixedPcdGet32 (PcdFdSize);
   First  = FdBase + FdSize;
   if (First > SOCRATES_SCAN_BACK) {
     First -= SOCRATES_SCAN_BACK;
   }
+
+  DiagPrintHex (L"SOCPAY base ", FdBase);
+  DiagPrintHex (L"SOCPAY size ", FdSize);
 
   Base = NULL;
   for (Offset = 0; Offset < SOCRATES_SCAN_LIMIT; Offset += SOCRATES_SCAN_STEP) {
@@ -164,7 +221,8 @@ SocratesPayloadRamDiskDxeEntry (
   }
 
   if (Base == NULL) {
-    DEBUG ((DEBUG_WARN, "SOCRATEPAYLOAD: no FAT payload after FD end 0x%lx\n", FdBase + FdSize));
+    DiagPrint (L"SOCPAY: FAT payload NOT FOUND\n");
+    gBS->Stall (SOCRATES_DIAG_STALL_US);
     return EFI_SUCCESS;
   }
 
@@ -174,8 +232,8 @@ SocratesPayloadRamDiskDxeEntry (
     TotalSectors = ReadUnaligned32 ((CONST UINT32 *)(Base + 32));
   }
   TotalBytes = (UINT64)TotalSectors * BytesPerSector;
-  if ((TotalSectors == 0) || (TotalBytes > SOCRATES_SCAN_LIMIT * 4ULL)) {
-    DEBUG ((DEBUG_ERROR, "SOCRATEPAYLOAD: implausible geometry sectors=%u\n", TotalSectors));
+  if ((TotalSectors == 0) || (TotalBytes > SOCRATES_MAX_PAYLOAD)) {
+    DiagPrint (L"SOCPAY: implausible geometry sectors\n");
     return EFI_SUCCESS;
   }
 
@@ -199,6 +257,9 @@ SocratesPayloadRamDiskDxeEntry (
                   &mBlockIo,
                   NULL
                   );
-  DEBUG ((DEBUG_ERROR, "SOCRATEPAYLOAD: published FAT block device at 0x%lx (%lu bytes): %r\n", (UINT64)(UINTN)Base, TotalBytes, Status));
+  DiagPrintHex (L"SOCPAY FAT @ ", (UINT64)(UINTN)Base);
+  DiagPrintHex (L"SOCPAY bytes ", TotalBytes);
+  DiagPrint (L"SOCPAY: published\n");
+  gBS->Stall (SOCRATES_DIAG_STALL_US);
   return EFI_SUCCESS;
 }

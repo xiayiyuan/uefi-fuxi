@@ -197,8 +197,6 @@ SocratesPayloadRamDiskDxeEntry (
   EFI_HANDLE  Handle;
   EFI_STATUS  Status;
 
-  Status = EFI_SUCCESS;
-
   mSystemTable = SystemTable;
 
   FdBase = FixedPcdGet64 (PcdFdBaseAddress);
@@ -257,6 +255,7 @@ SocratesPayloadRamDiskDxeEntry (
                   &mBlockIo,
                   NULL
                   );
+  DiagPrintHex (L"SOCPAY install ", (UINT64)Status);
   DiagPrintHex (L"SOCPAY FAT @ ", (UINT64)(UINTN)Base);
   DiagPrintHex (L"SOCPAY bytes ", TotalBytes);
   DiagPrint (L"SOCPAY: published\n");

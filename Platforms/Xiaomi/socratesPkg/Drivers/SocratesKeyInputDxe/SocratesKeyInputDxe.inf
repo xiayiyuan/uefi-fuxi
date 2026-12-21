@@ -23,6 +23,7 @@
   UefiBootServicesTableLib
   UefiDriverEntryPoint
   UefiLib
+  DxeServicesTableLib
 
 [Protocols]
   gEfiSimpleTextInProtocolGuid                  ## PRODUCES

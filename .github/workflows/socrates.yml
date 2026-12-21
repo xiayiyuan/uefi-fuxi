@@ -9,7 +9,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Build socrates
-        run: bash ./setup_env.sh -p apt && bash ./build_uefi.py -d socrates -r DEBUG
+        run: bash ./setup_env.sh -p apt && python3 ./build_uefi.py -d socrates -r DEBUG
       - name: Upload
         uses: actions/upload-artifact@v7
         with:

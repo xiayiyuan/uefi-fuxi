@@ -30,6 +30,7 @@
 [Protocols]
   gEfiBlockIoProtocolGuid
   gEfiDevicePathProtocolGuid
+  gEfiGraphicsOutputProtocolGuid
 
 [FixedPcd]
   gArmTokenSpaceGuid.PcdFdBaseAddress

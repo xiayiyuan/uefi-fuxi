@@ -130,6 +130,7 @@
   socratesPkg/Drivers/SocratesGopLogDxe/SocratesGopLogDxe.inf
   socratesPkg/Drivers/SocratesBootMemoryDxe/SocratesBootMemoryDxe.inf
   UniXNUPkg/Driver/UniXNURamDiskDxe/UniXNURamDiskDxe.inf
+  socratesPkg/Drivers/SocratesPayloadRamDiskDxe/SocratesPayloadRamDiskDxe.inf
   socratesPkg/Drivers/SocratesKeyInputDxe/SocratesKeyInputDxe.inf
   DarwinBootPkg/Driver/DarwinBoot.inf
 
